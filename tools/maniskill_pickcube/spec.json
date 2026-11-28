@@ -1,0 +1,40 @@
+{
+ "study": "maniskill-pickcube-adapter",
+ "issue": 88,
+ "status": "development check of the adapter contract; not the pilot protocol",
+ "env": {
+  "id": "PickCube-v1",
+  "mani_skill": "3.0.1",
+  "sapien": "3.0.3",
+  "sim_backend": "physx_cpu",
+  "obs_mode": "state",
+  "control_mode": "pd_ee_delta_pos",
+  "max_steps": 50
+ },
+ "expert": {
+  "source": "haosulab/ManiSkill_Demonstrations @ d674485bbffdd533914e52d272fdda34c0515608, PickCube-v1/rl/ppo_pd_ee_delta_pos_ckpt.pt",
+  "sha256": "0b17b5ed9690ccf83111d0f09af8d1599f69ee7ba0077e1aac48814ac78ce99c",
+  "network": "actor_mean: Linear(42, 256), Tanh, Linear(256, 256), Tanh, Linear(256, 256), Tanh, Linear(256, 4)",
+  "action": "deterministic mean, clamped to [-1, 1]",
+  "role": "privileged demonstration source only, not a policy arm"
+ },
+ "check": {
+  "start_seed": 8800,
+  "n_episodes": 50,
+  "starts_note": "development seeds; no demonstration, training or held-out split uses 8800-8849",
+  "episode_ends": "at max_steps; success is recorded both at the end and ever",
+  "fresh_process_replay": "a second process regenerates every episode from its seed and must reproduce every state and action bit for bit",
+  "restoration": {
+   "what": "from every step t of every live episode, a separate env first reset to a foreign seed (start + 1000000) is set to the recorded state, then steps the recorded actions a_t..a_{t+K-1}; it is compared with the live states x_{t+1}..x_{t+K}",
+   "continuation_steps": 10,
+   "tolerance": {
+    "cube_position_m": 0.001,
+    "cube_rotation_rad": 0.01,
+    "tcp_position_m": 0.001,
+    "panda_qpos_rad": 0.001
+   },
+   "tolerance_note": "frozen before any restoration is measured; 1 mm is 4% of PickCube's 25 mm goal threshold and 5% of the cube's half size",
+   "passes": "every continuation of every episode is within every tolerance at every step"
+  }
+ }
+}
