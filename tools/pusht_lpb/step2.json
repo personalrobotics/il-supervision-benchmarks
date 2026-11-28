@@ -23,6 +23,6 @@
   "ladder": [0.05, 0.1, 0.2, 0.5, 1, 2, 5],
   "selection": "smallest rung that reduces mean predicted nearest-demonstration distance and has mean shift >= 0.25 x reference change",
   "saturation": "share of executed normalized action values with |x| >= 1, at every rung",
-  "none_qualifies": "the record says so and the comparison does not run LPB"
+  "none_qualifies": "a calibration failure for this state-based LPB implementation: the record says so, the comparison does not run LPB, and the head-to-head stays unresolved; the ladder is not extended, since a larger scale could meet the movement bar through saturation (a direct LPB comparison would need a separate calibration protocol)"
  }
 }
