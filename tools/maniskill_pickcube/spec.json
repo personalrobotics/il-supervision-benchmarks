@@ -22,10 +22,10 @@
   "start_seed": 8800,
   "n_episodes": 50,
   "starts_note": "development seeds; no demonstration, training or held-out split uses 8800-8849",
-  "episode_ends": "at max_steps; success is recorded both at the end and ever",
+  "episode_ends": "at max_steps; success is recorded both at the end and ever; every step uses the fresh-restore transition",
   "fresh_process_replay": "a second process regenerates every episode from its seed and must reproduce every state and action bit for bit",
   "restoration": {
-   "what": "from every step t of every live episode, a separate env first reset to a foreign seed (start + 1000000) is set to the recorded state, then steps the recorded actions a_t..a_{t+K-1}; it is compared with the live states x_{t+1}..x_{t+K}",
+   "what": "from every step t of every episode, continuations restore x_t through a foreign reset seed (start + 1000000) and step the recorded actions a_t..a_{t+K-1} with that reset seed; they are compared with x_{t+1}..x_{t+K}",
    "continuation_steps": 10,
    "tolerance": {
     "cube_position_m": 0.001,
@@ -34,7 +34,22 @@
     "panda_qpos_rad": 0.001
    },
    "tolerance_note": "frozen before any restoration is measured; 1 mm is 4% of PickCube's 25 mm goal threshold and 5% of the cube's half size",
-   "passes": "every continuation of every episode is within every tolerance at every step"
+   "passes": "every continuation of every episode is within every tolerance at every step; bitwise equality is also reported"
   }
+ },
+ "transition": {
+  "rule": "fresh restore: every step resets an env to reset_seed, sets the full state x with set_state_dict, and steps one action; the next state is read with get_state_dict",
+  "reset_seed": 0,
+  "why": "live CPU PhysX carries contact and solver state that set_state_dict does not restore (the 4066218 check: 860/2050 restored continuations within tolerance), so the live simulator is not a function of the saved state; fresh restore is, by construction",
+  "scope": "demonstrations, departures, the exact-dynamics ceiling and learned-dynamics data all use this transition"
+ },
+ "competence": {
+  "start_seed": 8850,
+  "n_episodes": 100,
+  "starts_note": "confirmation seeds, unused by the development check; the expert's development result under this transition (34/50 at the end, 4066218 scratch diagnostic) was seen before this floor was set",
+  "success": "success at the final step (cube placed and robot static)",
+  "floor": 0.5,
+  "floor_note": "the expert is the demonstration source only; demonstrations keep successful episodes, so the floor guards against a source too weak to cover the start distribution",
+  "fails": "PickCube is excluded from the pilot and the record says why"
  }
 }

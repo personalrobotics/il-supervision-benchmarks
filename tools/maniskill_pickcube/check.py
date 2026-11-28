@@ -3,13 +3,18 @@
     MANISKILL_PYTHON tools/maniskill_pickcube/check.py run --expert CKPT --run RUN_DIR
     MANISKILL_PYTHON tools/maniskill_pickcube/check.py replay --expert CKPT --run RUN_DIR
     MANISKILL_PYTHON tools/maniskill_pickcube/check.py restore --run RUN_DIR
+    MANISKILL_PYTHON tools/maniskill_pickcube/check.py competence --expert CKPT --run RUN_DIR
 
-run: the published PPO expert (deterministic mean) acts from development seeds on CPU PhysX for the full 50 steps;
-every simulator state, TCP position and action is saved to episodes.npz.
+Every step uses the fresh-restore transition (spec.json "transition"): reset, set the full state, step one action.
+Live CPU PhysX keeps contact and solver state that set_state_dict does not restore, so only this transition is a
+function of the saved state.
+run: the published PPO expert (deterministic mean) acts from development seeds for the full 50 steps; every
+simulator state, TCP position and action is saved to episodes.npz.
 replay: a fresh process regenerates every episode from its seed and must match episodes.npz bit for bit.
-restore: from every step of every saved episode, a second env, first reset to a foreign seed, is set to the saved
-state and steps the saved actions for K steps; its cube pose, TCP position and joint positions are compared with the
-live episode against the tolerance frozen in spec.json.
+restore: from every step of every saved episode, continuations through a foreign reset seed step the saved actions
+for K steps; cube pose, TCP position and joint positions are compared with the episode against the tolerance frozen
+in spec.json.
+competence: the expert on the confirmation seeds must reach the frozen success floor.
 """
 import argparse
 import hashlib
@@ -24,7 +29,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 SPEC = json.loads((HERE / "spec.json").read_text())
 ENV, EXPERT, CHECK = SPEC["env"], SPEC["expert"], SPEC["check"]
-REST = CHECK["restoration"]
+REST, COMP, TRANS = CHECK["restoration"], SPEC["competence"], SPEC["transition"]
 KEYS = (("actors", "cube"), ("actors", "goal_site"), ("actors", "table-workspace"), ("articulations", "panda"))
 
 
@@ -95,6 +100,15 @@ def unflat(torch, x: np.ndarray) -> dict:
     return out
 
 
+def step(env, u, x: np.ndarray, a, reset_seed: int):
+    """The fresh-restore transition: (x, a) -> next state, observation, info."""
+    import torch
+    env.reset(seed=reset_seed)
+    u.set_state_dict(unflat(torch, x))
+    obs, _, _, _, info = env.step(a)
+    return flat(u), obs, info
+
+
 def episodes(pi, starts) -> dict:
     """Every state x_0..x_T and TCP position, and every action a_t with the success and grasp flags after it."""
     import torch
@@ -107,8 +121,8 @@ def episodes(pi, starts) -> dict:
         for _ in range(T):
             with torch.no_grad():
                 a = pi(obs.float()).clamp(-1, 1)
-            obs, _, _, _, info = env.step(a)
-            xs.append(flat(u))
+            x, obs, info = step(env, u, xs[-1], a, TRANS["reset_seed"])
+            xs.append(x)
             tcps.append(np.asarray(u.agent.tcp.pose.p[0]))
             acts.append(a[0].numpy())
             succ.append(bool(info["success"].item()))
@@ -170,25 +184,26 @@ def restore(args):
     t0 = time.time()
     for i, start in enumerate(saved["start"]):
         for t in range(len(A[i]) - K + 1):
-            env.reset(seed=int(start) + 1_000_000)
-            u.set_state_dict(unflat(torch, X[i, t]))
-            err = {k: 0.0 for k in tol}
+            err, x, exact = {k: 0.0 for k in tol}, X[i, t], True
             for k in range(K):
-                env.step(torch.as_tensor(A[i, t + k][None]))
-                x, ref = flat(u), X[i, t + k + 1]
+                x, _, _ = step(env, u, x, torch.as_tensor(A[i, t + k][None]), int(start) + 1_000_000)
+                ref = X[i, t + k + 1]
+                exact &= bool(np.array_equal(x, ref))
                 err["cube_position_m"] = max(err["cube_position_m"], float(np.abs(x[0:3] - ref[0:3]).max()))
                 err["cube_rotation_rad"] = max(err["cube_rotation_rad"], float(quat_angle(x[3:7], ref[3:7])))
                 err["tcp_position_m"] = max(err["tcp_position_m"], float(np.abs(
                     np.asarray(u.agent.tcp.pose.p[0]) - TCP[i, t + k + 1]).max()))
                 q = slice(39 + 13, 39 + 13 + 9)
                 err["panda_qpos_rad"] = max(err["panda_qpos_rad"], float(np.abs(x[q] - ref[q]).max()))
-            rows.append({"start": int(start), "t": t, "grasped_in_window": bool(G[i, t:t + K].any()), **err,
+            rows.append({"start": int(start), "t": t, "grasped_in_window": bool(G[i, t:t + K].any()),
+                         "exact": exact, **err,
                          "within": all(err[k] <= tol[k] for k in tol)})
         log(f"start {start}: {sum(r['within'] for r in rows if r['start'] == start)} of "
             f"{sum(r['start'] == start for r in rows)} continuations within tolerance")
     within = [r["within"] for r in rows]
     rec = {"schema": "ilsb.maniskill_pickcube.restore 1", **ident, "episodes_sha256": sha(out / "episodes.npz"),
            "continuation_steps": K, "tolerance": tol, "continuations": len(rows), "within": int(sum(within)),
+           "bitwise_equal": int(sum(r["exact"] for r in rows)),
            "error_quantiles": {k: {q: float(np.percentile([r[k] for r in rows], q)) for q in (50, 90, 99, 100)}
                                for k in tol},
            "within_by_phase": {ph: [int(sum(r["within"] for r in rows if r["grasped_in_window"] == g)),
@@ -203,13 +218,31 @@ def restore(args):
         sys.exit(1)
 
 
+def competence(args):
+    out = Path(args.run)
+    out.mkdir(parents=True, exist_ok=True)
+    ident = identity()
+    starts_c = np.arange(COMP["start_seed"], COMP["start_seed"] + COMP["n_episodes"])
+    e = episodes(expert(args.expert), starts_c)
+    np.savez(out / "competence.npz", start=starts_c, **e)
+    end = e["success"][:, -1]
+    rec = {"schema": "ilsb.maniskill_pickcube.competence 1", **ident, "expert_sha256": EXPERT["sha256"],
+           "competence_sha256": sha(out / "competence.npz"), "episodes": len(end), "success_at_end": int(end.sum()),
+           "success_ever": int(e["success"].any(1).sum()), "floor": COMP["floor"],
+           "passed": bool(end.mean() >= COMP["floor"])}
+    write_json(out / "competence.json", rec)
+    log(json.dumps(rec))
+    if not rec["passed"]:
+        sys.exit(1)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=("run", "replay", "restore"))
+    ap.add_argument("command", choices=("run", "replay", "restore", "competence"))
     ap.add_argument("--expert")
     ap.add_argument("--run", required=True)
     args = ap.parse_args()
-    {"run": run, "replay": replay, "restore": restore}[args.command](args)
+    {"run": run, "replay": replay, "restore": restore, "competence": competence}[args.command](args)
 
 
 if __name__ == "__main__":
