@@ -5,7 +5,8 @@
     MANISKILL_PYTHON tools/maniskill_pickcube/check.py restore --run RUN_DIR
     MANISKILL_PYTHON tools/maniskill_pickcube/check.py competence --expert CKPT --run RUN_DIR
 
-Every step uses the fresh-restore transition (spec.json "transition"): reset, set the full state, step one action.
+Every step uses the fresh-restore transition (spec.json "transition"): a reset that rebuilds the scene, the full
+state, one action.
 Live CPU PhysX keeps contact and solver state that set_state_dict does not restore, so only this transition is a
 function of the saved state.
 run: the published PPO expert (deterministic mean) acts from development seeds for the full 50 steps; every
@@ -103,7 +104,7 @@ def unflat(torch, x: np.ndarray) -> dict:
 def step(env, u, x: np.ndarray, a, reset_seed: int):
     """The fresh-restore transition: (x, a) -> next state, observation, info."""
     import torch
-    env.reset(seed=reset_seed)
+    env.reset(seed=reset_seed, options={"reconfigure": True})
     u.set_state_dict(unflat(torch, x))
     obs, _, _, _, info = env.step(a)
     return flat(u), obs, info

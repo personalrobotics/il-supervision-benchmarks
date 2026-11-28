@@ -38,9 +38,9 @@
   }
  },
  "transition": {
-  "rule": "fresh restore: every step resets an env to reset_seed, sets the full state x with set_state_dict, and steps one action; the next state is read with get_state_dict",
+  "rule": "fresh restore: every step resets an env to reset_seed with reconfigure=True (rebuilding the PhysX scene), sets the full state x with set_state_dict, and steps one action; the next state is read with get_state_dict",
   "reset_seed": 0,
-  "why": "live CPU PhysX carries contact and solver state that set_state_dict does not restore (the 4066218 check: 860/2050 restored continuations within tolerance), so the live simulator is not a function of the saved state; fresh restore is, by construction",
+  "why": "live CPU PhysX carries contact and solver state that set_state_dict does not restore (the 4066218 check: 860/2050 restored continuations within tolerance), so the live simulator is not a function of the saved state; fresh restore is, by construction; a plain reset keeps the scene's contact caches, so the step still depended on the env's previous step (4 of 50 sampled transitions), while a reconfiguring reset did not (0 of 50, about 77 ms per step)",
   "scope": "demonstrations, departures, the exact-dynamics ceiling and learned-dynamics data all use this transition"
  },
  "competence": {
