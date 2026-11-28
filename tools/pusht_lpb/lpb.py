@@ -3,6 +3,7 @@
     LEROBOT_PYTHON tools/pusht_lpb/lpb.py fit --train ROOT --held-out ROOT --checkpoint CKPT --run RUN_DIR
     LEROBOT_PYTHON tools/pusht_lpb/lpb.py calibrate --checkpoint CKPT --run RUN_DIR
     LEROBOT_PYTHON tools/pusht_lpb/lpb.py smoke --checkpoint CKPT --run RUN_DIR [--out RECORD.json]
+    LEROBOT_PYTHON tools/pusht_lpb/lpb.py threshold --train ROOT --checkpoint CKPT --run RUN_DIR [--out RECORD.json]
 
 The state is the policy's own normalized observation, [observation.state, observation.environment_state] (18 values).
 fit: the dynamics model maps both observation frames [o_{t-1}, o_t] and the eight actions LeRobot executes from o_t
@@ -14,6 +15,8 @@ smoke: at one boundary below and one above the threshold, from the same torch se
 with the guided sampler disabled, enabled below the threshold, triggered with scale 0, and triggered with scale 0.05.
 The guided sampler computes its x0 estimate in closed form rather than calling the scheduler a second time, so it makes
 exactly stock LeRobot's random draws: every case except the last must be bitwise identical to stock.
+threshold (Step 2, step2.json): the episode-weighted 95th-percentile threshold over the same development boundaries,
+its trigger fractions, and the median change between consecutive executed chunks in the training demonstrations.
 """
 import argparse
 import hashlib
@@ -33,6 +36,7 @@ import stage_b2 as B  # noqa: E402
 from oracle_probe import make_env  # noqa: E402
 
 SPEC = json.loads((HERE / "smoke.json").read_text())
+STEP2 = json.loads((HERE / "step2.json").read_text())
 DYN, GUIDE, CAL, SMOKE = SPEC["dynamics"], SPEC["guidance"], SPEC["calibration"], SPEC["smoke"]
 S0, S1 = SPEC["policy"]["executed_slots"]
 N_EXEC = S1 - S0
@@ -227,6 +231,64 @@ def calibrate(args):
     log(json.dumps(rec))
 
 
+# ---------- Step 2 threshold ----------
+
+def weighted_quantile(x: np.ndarray, w: np.ndarray, q: float) -> float:
+    """The smallest x whose cumulative weight reaches fraction q of the total."""
+    o = np.argsort(x, kind="stable")
+    c = np.cumsum(w[o])
+    return float(x[o][np.searchsorted(c, q * c[-1])])
+
+
+def chunk_change(a: np.ndarray) -> np.ndarray:
+    """(..., 8, 2) vs (..., 8, 2): mean over the executed actions of their Euclidean distance."""
+    return np.linalg.norm(a, axis=-1).mean(-1)
+
+
+def threshold(args):
+    run = Path(args.run)
+    ckpt = Path(args.checkpoint)
+    model_sha = check_checkpoint(ckpt)
+    c = np.load(run / "calibration.npz")
+    d, start = c["distance"], c["start"]
+    eps, n_i = np.unique(start, return_counts=True)
+    if len(eps) != CAL["n_episodes"] or len(d) != json.loads((run / "calibration.json").read_text())["boundaries"]:
+        sys.exit("refused: calibration.npz does not match its record")
+    w = 1.0 / n_i[np.searchsorted(eps, start)]
+    th = weighted_quantile(d, w, STEP2["threshold"]["percentile"] / 100)
+    trig = d > th
+    pol = B.Policy(ckpt, device="cpu")
+    tr = episodes(args.train)
+    if (len(np.unique(tr["episode_index"])), len(tr["episode_index"])) != (SPEC["data"]["train_episodes"],
+                                                                          SPEC["data"]["train_frames"]):
+        sys.exit("refused: the training split is not the protocol's")
+    _, a = normalized(pol, tr["observation.state"], tr["observation.environment_state"], tr["action"])
+    changes = []
+    for e in np.unique(tr["episode_index"]):
+        ae = a[tr["episode_index"] == e]
+        k = len(ae) // N_EXEC
+        ch = ae[:k * N_EXEC].reshape(k, N_EXEC, -1)
+        changes.append(chunk_change(ch[1:] - ch[:-1]))
+    changes = np.concatenate(changes)
+    rec = {"schema": "ilsb.pusht_lpb.threshold 1", "code": git("rev-parse", "HEAD"),
+           "dirty": bool(git("status", "--porcelain")), "model_sha256": model_sha,
+           "calibration_sha256": sha(run / "calibration.npz"), "episodes": len(eps), "boundaries": len(d),
+           "boundaries_per_episode": {"min": int(n_i.min()), "median": float(np.median(n_i)), "max": int(n_i.max())},
+           "threshold": th, "unweighted_threshold_step1": float(np.percentile(d, CAL["percentile"])),
+           "triggering_boundaries": int(trig.sum()), "boundary_trigger_fraction": float(trig.mean()),
+           "triggering_episodes": int(len(np.unique(start[trig]))),
+           "episode_trigger_fraction": float(len(np.unique(start[trig])) / len(eps)),
+           "weighted_trigger_fraction": float(w[trig].sum() / w.sum()),
+           "triggering_boundaries_by_start": {int(s): int(n) for s, n in zip(*np.unique(start[trig],
+                                                                                         return_counts=True))},
+           "reference_change": {"median": float(np.median(changes)), "pairs": len(changes),
+                                "quantiles": {q: float(np.percentile(changes, q)) for q in (10, 25, 50, 75, 90)},
+                                "required_movement": STEP2["scale"]["required_movement_fraction"]
+                                * float(np.median(changes))}}
+    write_json(Path(args.out) if args.out else run / "threshold.json", rec)
+    log(json.dumps(rec))
+
+
 # ---------- guided sampling ----------
 
 def guided_sample(diff, torch, global_cond, hist, demo, dyn, threshold: float, scale: float, enabled: bool) -> tuple:
@@ -334,14 +396,14 @@ def smoke(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("command", choices=("fit", "calibrate", "smoke"))
+    ap.add_argument("command", choices=("fit", "calibrate", "smoke", "threshold"))
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--run", required=True)
     ap.add_argument("--train")
     ap.add_argument("--held-out")
     ap.add_argument("--out")
     args = ap.parse_args()
-    {"fit": fit, "calibrate": calibrate, "smoke": smoke}[args.command](args)
+    {"fit": fit, "calibrate": calibrate, "smoke": smoke, "threshold": threshold}[args.command](args)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,28 @@
+{
+ "study": "pusht-lpb-step2",
+ "issue": 92,
+ "rules": "https://github.com/personalrobotics/il-supervision-benchmarks/issues/92#issuecomment-7244784712",
+ "threshold": {
+  "source": "the Step 1 development calibration (calibration.npz, starts 9200-9249), no new rollouts",
+  "percentile": 95,
+  "weights": "each boundary 1/n_i, n_i = boundaries in its episode, so every episode counts equally",
+  "quantile": "the smallest distance whose cumulative weight reaches 95% of the total weight",
+  "trigger": "current-frame distance > threshold",
+  "report": ["fraction of boundaries that trigger", "fraction of episodes with at least one triggering boundary"]
+ },
+ "reference_change": {
+  "source": "training demonstrations, normalized actions",
+  "chunks": "a[8k : 8k+8] for every full chunk of each episode, boundaries at frames 0, 8, 16, ...",
+  "change": "mean over the 8 actions of the Euclidean distance between consecutive chunks a[8k+j] and a[8k+8+j]",
+  "statistic": "median over all consecutive chunk pairs"
+ },
+ "scale": {
+  "status": "waits for the shared dynamics model",
+  "required_movement_fraction": 0.25,
+  "shift": "the same per-action mean Euclidean distance, guided vs stock executed chunk, identical noise",
+  "ladder": [0.05, 0.1, 0.2, 0.5, 1, 2, 5],
+  "selection": "smallest rung that reduces mean predicted nearest-demonstration distance and has mean shift >= 0.25 x reference change",
+  "saturation": "share of executed normalized action values with |x| >= 1, at every rung",
+  "none_qualifies": "the record says so and the comparison does not run LPB"
+ }
+}
