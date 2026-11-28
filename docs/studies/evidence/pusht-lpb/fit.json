@@ -1,0 +1,35 @@
+{
+ "code": "34c291b0a74a594c69eeb1447a28e4cf32e1064a",
+ "demonstrations_sha256": "8f474c8acbc1d7f13b79fed475b628ff39545b791af23e4d1cd5fb54b2f63dec",
+ "dirty": false,
+ "dynamics_sha256": "db94d2f0d6a35b1c58628dbc9e4e6092fd055c5621b7400dcea827bda6d359fc",
+ "fit_seconds": 27.691570520401,
+ "held_out_action_norm_range": [
+  -0.9794238805770874,
+  0.9629629850387573
+ ],
+ "held_out_action_roundtrip_max_err": 7.62939453125e-06,
+ "held_out_episodes": 41,
+ "held_out_frames": 5150,
+ "model_sha256": "1460c4ca4c1625a93cb05546217d7c50430fad855f993799abcdf3237d16f952",
+ "mse": {
+  "held_out": 0.0006839228444732726,
+  "train": 0.00014013376494403929
+ },
+ "pairs": {
+  "held_out": 4822,
+  "train": 19180
+ },
+ "schema": "ilsb.pusht_lpb.fit 1",
+ "train_action_norm_range": [
+  -1.0,
+  1.0
+ ],
+ "train_action_roundtrip_max_err": 7.62939453125e-06,
+ "train_episodes": 165,
+ "train_frames": 20500,
+ "zero_delta_mse": {
+  "held_out": 0.013383141718804836,
+  "train": 0.013342837803065777
+ }
+}

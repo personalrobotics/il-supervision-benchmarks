@@ -1,0 +1,57 @@
+{
+ "study": "pusht-lpb-smoke",
+ "issue": 92,
+ "policy": {
+  "source": "docs/studies/evidence/pusht-diffusion/reference.json",
+  "unit": "lerobot_diffusion/s1",
+  "model_sha256": "1460c4ca4c1625a93cb05546217d7c50430fad855f993799abcdf3237d16f952",
+  "n_obs_steps": 2,
+  "horizon": 16,
+  "executed_slots": [1, 9]
+ },
+ "data": {
+  "train_episodes": 165,
+  "train_frames": 20500,
+  "held_out_episodes": 41,
+  "held_out_frames": 5150
+ },
+ "state": "the policy's normalized two-part observation [observation.state (2), observation.environment_state (16)]",
+ "dynamics": {
+  "input": "both normalized observation frames [o_{t-1}, o_t] and the 8 executed normalized actions a_t..a_{t+7}",
+  "target": "o_{t+8} - o_t, normalized",
+  "first_frame": "o_{-1} = o_0, as LeRobot fills its queue",
+  "fit_on": "train",
+  "hidden": [512, 512, 512],
+  "activation": "SiLU",
+  "optimizer": {"type": "Adam", "lr": 0.001},
+  "batch_size": 256,
+  "epochs": 100,
+  "seed": 92,
+  "device": "cpu"
+ },
+ "guidance": {
+  "distance": "Euclidean distance to the nearest training-demonstration frame, normalized state",
+  "trigger": "current frame's distance > threshold, evaluated once per chunk",
+  "loss": "nearest-frame distance of the predicted o_{t+8}",
+  "x0": "closed form from the epsilon prediction, clipped to [-1, 1], so the sampler makes stock LeRobot's random draws and no others",
+  "update": "x_t <- x_t + scale * sqrt(1 - alpha_bar_t) * (-grad loss), before the scheduler step, as LPB",
+  "guided_timesteps_below": 10,
+  "scale": 0.05,
+  "scale_note": "smoke starting value (LPB's PushT setting); the comparison setting is frozen separately"
+ },
+ "calibration": {
+  "start_seed": 9200,
+  "n_episodes": 50,
+  "max_steps": 300,
+  "ends_at_success": true,
+  "chunk_seed": "SeedSequence([92, start, chunk])",
+  "measured_at": "chunk boundaries (steps 0, 8, ...), where the trigger runs",
+  "percentile": 95
+ },
+ "smoke": {
+  "seed": 92092,
+  "below": "the calibration boundary whose distance is nearest the median",
+  "above": "the calibration boundary with the largest distance",
+  "driver": "stage_b2.Policy on CUDA (strict FP32, deterministic algorithms)"
+ }
+}

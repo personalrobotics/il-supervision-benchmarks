@@ -1,0 +1,23 @@
+{
+ "boundaries": 1412,
+ "calibration_sha256": "647e1d76b732ec17d30fd74f51ae5207a24d5fbd94b98aefabd6a9e4e55a1f3d",
+ "code": "34c291b0a74a594c69eeb1447a28e4cf32e1064a",
+ "dirty": false,
+ "distance_quantiles": {
+  "0": 0.007356182672083378,
+  "25": 0.0655981432646513,
+  "50": 0.10137306898832321,
+  "75": 0.3650002032518387,
+  "90": 0.5753038763999939,
+  "95": 0.7306168943643571,
+  "99": 1.871263756752014,
+  "100": 1.8715662956237793
+ },
+ "episodes": 50,
+ "model_sha256": "1460c4ca4c1625a93cb05546217d7c50430fad855f993799abcdf3237d16f952",
+ "percentile": 95,
+ "schema": "ilsb.pusht_lpb.calibration 1",
+ "seconds": 1676.3788652420044,
+ "successes": 29,
+ "threshold": 0.7306168943643571
+}

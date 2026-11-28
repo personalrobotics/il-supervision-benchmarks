@@ -1,0 +1,56 @@
+{
+ "boundaries": 1412,
+ "boundaries_per_episode": {
+  "max": 38,
+  "median": 30.0,
+  "min": 7
+ },
+ "boundary_trigger_fraction": 0.04886685552407932,
+ "calibration_sha256": "647e1d76b732ec17d30fd74f51ae5207a24d5fbd94b98aefabd6a9e4e55a1f3d",
+ "code": "93869f6ee1e6aaefa4bb028af937fe695bde5ce7",
+ "dirty": false,
+ "episode_trigger_fraction": 0.42,
+ "episodes": 50,
+ "model_sha256": "1460c4ca4c1625a93cb05546217d7c50430fad855f993799abcdf3237d16f952",
+ "reference_change": {
+  "median": 0.25485318899154663,
+  "pairs": 2326,
+  "quantiles": {
+   "10": 0.11878431588411331,
+   "25": 0.1696951538324356,
+   "50": 0.25485318899154663,
+   "75": 0.37220650911331177,
+   "90": 0.5053730010986328
+  },
+  "required_movement": 0.06371329724788666
+ },
+ "schema": "ilsb.pusht_lpb.threshold 1",
+ "threshold": 0.7327283024787903,
+ "triggering_boundaries": 69,
+ "triggering_boundaries_by_start": {
+  "9202": 1,
+  "9205": 1,
+  "9208": 1,
+  "9210": 1,
+  "9211": 1,
+  "9213": 2,
+  "9218": 2,
+  "9221": 1,
+  "9224": 3,
+  "9225": 34,
+  "9227": 1,
+  "9229": 1,
+  "9230": 1,
+  "9232": 1,
+  "9233": 1,
+  "9234": 1,
+  "9237": 7,
+  "9238": 2,
+  "9242": 3,
+  "9244": 3,
+  "9246": 1
+ },
+ "triggering_episodes": 21,
+ "unweighted_threshold_step1": 0.7306168943643571,
+ "weighted_trigger_fraction": 0.04987669967761502
+}
