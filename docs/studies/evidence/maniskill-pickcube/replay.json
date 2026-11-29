@@ -1,0 +1,24 @@
+{
+ "bitwise_equal": {
+  "action": true,
+  "grasped": true,
+  "state": true,
+  "success": true,
+  "tcp": true
+ },
+ "code": "5d8ed9c8c8b940490d4af294f7d3cd8dba947398",
+ "dirty": false,
+ "episodes_sha256": "e07ac05dd7a12c5793ab01d7d7c1bc86052ed7353fd0aeb66af86f0d750526d2",
+ "mani_skill": "3.0.1",
+ "max_abs_diff": {
+  "action": 0.0,
+  "grasped": 0.0,
+  "state": 0.0,
+  "success": 0.0,
+  "tcp": 0.0
+ },
+ "passed": true,
+ "sapien": "3.0.3",
+ "schema": "ilsb.maniskill_pickcube.replay 1",
+ "torch": "2.11.0+cu130"
+}

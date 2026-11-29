@@ -1,0 +1,58 @@
+{
+ "bitwise_equal": 2050,
+ "code": "5d8ed9c8c8b940490d4af294f7d3cd8dba947398",
+ "continuation_steps": 10,
+ "continuations": 2050,
+ "dirty": false,
+ "episodes_sha256": "e07ac05dd7a12c5793ab01d7d7c1bc86052ed7353fd0aeb66af86f0d750526d2",
+ "error_quantiles": {
+  "cube_position_m": {
+   "50": 0.0,
+   "90": 0.0,
+   "99": 0.0,
+   "100": 0.0
+  },
+  "cube_rotation_rad": {
+   "50": 0.0,
+   "90": 0.0,
+   "99": 0.0,
+   "100": 0.0
+  },
+  "panda_qpos_rad": {
+   "50": 0.0,
+   "90": 0.0,
+   "99": 0.0,
+   "100": 0.0
+  },
+  "tcp_position_m": {
+   "50": 0.0,
+   "90": 0.0,
+   "99": 0.0,
+   "100": 0.0
+  }
+ },
+ "failing_episodes": [],
+ "mani_skill": "3.0.1",
+ "passed": true,
+ "sapien": "3.0.3",
+ "schema": "ilsb.maniskill_pickcube.restore 1",
+ "seconds": 1575.838131427765,
+ "tolerance": {
+  "cube_position_m": 0.001,
+  "cube_rotation_rad": 0.01,
+  "panda_qpos_rad": 0.001,
+  "tcp_position_m": 0.001
+ },
+ "torch": "2.11.0+cu130",
+ "within": 2050,
+ "within_by_phase": {
+  "free": [
+   370,
+   370
+  ],
+  "grasp": [
+   1680,
+   1680
+  ]
+ }
+}

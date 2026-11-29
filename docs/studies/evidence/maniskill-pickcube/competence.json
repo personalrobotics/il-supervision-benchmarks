@@ -1,0 +1,15 @@
+{
+ "code": "5d8ed9c8c8b940490d4af294f7d3cd8dba947398",
+ "competence_sha256": "1e77eaffa3e9903dea70ccde7660e8436361ba1c7b3fc36bc0fa634d384f54e1",
+ "dirty": false,
+ "episodes": 100,
+ "expert_sha256": "0b17b5ed9690ccf83111d0f09af8d1599f69ee7ba0077e1aac48814ac78ce99c",
+ "floor": 0.5,
+ "mani_skill": "3.0.1",
+ "passed": true,
+ "sapien": "3.0.3",
+ "schema": "ilsb.maniskill_pickcube.competence 1",
+ "success_at_end": 70,
+ "success_ever": 76,
+ "torch": "2.11.0+cu130"
+}

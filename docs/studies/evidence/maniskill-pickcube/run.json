@@ -1,0 +1,14 @@
+{
+ "code": "5d8ed9c8c8b940490d4af294f7d3cd8dba947398",
+ "dirty": false,
+ "episodes": 50,
+ "episodes_sha256": "e07ac05dd7a12c5793ab01d7d7c1bc86052ed7353fd0aeb66af86f0d750526d2",
+ "expert_sha256": "0b17b5ed9690ccf83111d0f09af8d1599f69ee7ba0077e1aac48814ac78ce99c",
+ "mani_skill": "3.0.1",
+ "sapien": "3.0.3",
+ "schema": "ilsb.maniskill_pickcube.run 1",
+ "seconds": 196.14743995666504,
+ "success_at_end": 33,
+ "success_ever": 40,
+ "torch": "2.11.0+cu130"
+}

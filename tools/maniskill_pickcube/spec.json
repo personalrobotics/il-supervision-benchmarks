@@ -1,0 +1,55 @@
+{
+ "study": "maniskill-pickcube-adapter",
+ "issue": 88,
+ "status": "development check of the adapter contract; not the pilot protocol",
+ "env": {
+  "id": "PickCube-v1",
+  "mani_skill": "3.0.1",
+  "sapien": "3.0.3",
+  "sim_backend": "physx_cpu",
+  "obs_mode": "state",
+  "control_mode": "pd_ee_delta_pos",
+  "max_steps": 50
+ },
+ "expert": {
+  "source": "haosulab/ManiSkill_Demonstrations @ d674485bbffdd533914e52d272fdda34c0515608, PickCube-v1/rl/ppo_pd_ee_delta_pos_ckpt.pt",
+  "sha256": "0b17b5ed9690ccf83111d0f09af8d1599f69ee7ba0077e1aac48814ac78ce99c",
+  "network": "actor_mean: Linear(42, 256), Tanh, Linear(256, 256), Tanh, Linear(256, 256), Tanh, Linear(256, 4)",
+  "action": "deterministic mean, clamped to [-1, 1]",
+  "role": "privileged demonstration source only, not a policy arm"
+ },
+ "check": {
+  "start_seed": 8800,
+  "n_episodes": 50,
+  "starts_note": "development seeds; no demonstration, training or held-out split uses 8800-8849",
+  "episode_ends": "at max_steps; success is recorded both at the end and ever; every step uses the fresh-restore transition",
+  "fresh_process_replay": "a second process regenerates every episode from its seed and must reproduce every state and action bit for bit",
+  "restoration": {
+   "what": "from every step t of every episode, continuations restore x_t through a foreign reset seed (start + 1000000) and step the recorded actions a_t..a_{t+K-1} with that reset seed; they are compared with x_{t+1}..x_{t+K}",
+   "continuation_steps": 10,
+   "tolerance": {
+    "cube_position_m": 0.001,
+    "cube_rotation_rad": 0.01,
+    "tcp_position_m": 0.001,
+    "panda_qpos_rad": 0.001
+   },
+   "tolerance_note": "frozen before any restoration is measured; 1 mm is 4% of PickCube's 25 mm goal threshold and 5% of the cube's half size",
+   "passes": "every continuation of every episode is within every tolerance at every step; bitwise equality is also reported"
+  }
+ },
+ "transition": {
+  "rule": "fresh restore: every step resets an env to reset_seed with reconfigure=True (rebuilding the PhysX scene), sets the full state x with set_state_dict, and steps one action; the next state is read with get_state_dict",
+  "reset_seed": 0,
+  "why": "live CPU PhysX carries contact and solver state that set_state_dict does not restore (the 4066218 check: 860/2050 restored continuations within tolerance), so the live simulator is not a function of the saved state; fresh restore is, by construction; a plain reset keeps the scene's contact caches, so the step still depended on the env's previous step (4 of 50 sampled transitions), while a reconfiguring reset did not (0 of 50, about 77 ms per step)",
+  "scope": "demonstrations, departures, the exact-dynamics ceiling and learned-dynamics data all use this transition"
+ },
+ "competence": {
+  "start_seed": 8850,
+  "n_episodes": 100,
+  "starts_note": "confirmation seeds, unused by the development check; the expert's development result under this transition (34/50 at the end, 4066218 scratch diagnostic) was seen before this floor was set",
+  "success": "success at the final step (cube placed and robot static)",
+  "floor": 0.5,
+  "floor_note": "the expert is the demonstration source only; demonstrations keep successful episodes, so the floor guards against a source too weak to cover the start distribution",
+  "fails": "PickCube is excluded from the pilot and the record says why"
+ }
+}
