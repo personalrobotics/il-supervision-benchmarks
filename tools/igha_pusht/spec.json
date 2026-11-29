@@ -1,0 +1,79 @@
+{
+ "study": "igha-pusht-adapter",
+ "issue": 88,
+ "status": "development check of the adapter contract; not the pilot protocol",
+ "ighastar": {
+  "repo": "https://github.com/personalrobotics/IGHAStar",
+  "commit": "78c81b2cfcf48daeb3d927f82b9332c72d75fbcb",
+  "commit_note": "first commit with both the tie-breaking fix for cross-process determinism (PR #45) and configurable shape friction (PR #46); used unmodified",
+  "config": "examples/standalone/Configs/pusht.yml",
+  "overrides": {
+   "node_info.shape_friction": 0.0,
+   "node_info.max_agent_vel": 0.0,
+   "max_expansions": 100000
+  },
+  "overrides_note": "shape friction 0 is gym-pusht's effective contact friction; speed cap 0 (none) is gym-pusht's action model",
+  "role": "privileged demonstration source only, not a policy arm"
+ },
+ "env": {
+  "gym_pusht": "0.1.8",
+  "pymunk": "6.11.1"
+ },
+ "state": "10 values, float32: agent x, y; block x, y, angle (mod 2 pi); agent vx, vy; block vx, vy, angular velocity",
+ "transition": {
+  "rule": "fresh space: every edge rebuilds gym-pusht's pymunk space (core._setup()), loads the state, holds the control target for 10 PD substeps (kp 100, kv 20, dt 0.01, gym-pusht's), and reads the state back as float32",
+  "why": "a persistent pymunk space carries contact warm-start state the 10-value state omits; the fresh space is a function of (state, control) by construction and is the planner's own transition"
+ },
+ "goal": {
+  "pose": [
+   256.0,
+   256.0,
+   0.7853981633974483
+  ],
+  "pose_note": "gym-pusht's fixed goal (block x, y, angle)",
+  "box": {
+   "xy_px": 20.0,
+   "angle_rad": 0.349
+  },
+  "success": "block pose inside the box: |dx| <= 20 px, |dy| <= 20 px, |dangle| <= 0.349 rad",
+  "worst_case_coverage": 0.27,
+  "coverage_note": "gym-pusht coverage at the worst pose of a 9^3 grid over the box; its 0.95 success needs a +-1.2 px, +-0.01 rad box, which IGHA* solved 0 of 20 times",
+  "ladder": {
+   "rule": "written before any rung ran: the tightest rung solved on >= 18 of 20 development starts within 100000 expansions; if none, no goal is chosen",
+   "rungs": [
+    [
+     5,
+     0.05
+    ],
+    [
+     10,
+     0.1
+    ],
+    [
+     15,
+     0.2
+    ],
+    [
+     20,
+     0.349
+    ]
+   ],
+   "first_run": "IGHAStar 34241b13 with kShapeFriction patched to 0: 6, 15, 18, 19 of 20 solved; picks 15 px / 0.2 rad",
+   "this_pin": "rerun at 78c81b2 from 6e288d8 (docs/studies/evidence/igha-pusht/ladder.json): 2, 12, 17, 18 of 20 solved, so the rule picks 20 px / 0.349 rad, IGHA*'s default box; the 15 px box missed by one start"
+  }
+ },
+ "check": {
+  "start_seed": 1000,
+  "n_starts": 20,
+  "starts_note": "development seeds: gym-pusht reset(seed) start states",
+  "determinism": "a second process plans every start again and must return identical paths and controls bit for bit",
+  "replay": "every solved plan's controls are stepped through the fresh-space transition from its start; those replayed states are the demonstration. The replay must end inside the goal box and stay within replay_tolerance of every planner edge pose. Edges equal bit for bit (pose, and all 10 values) are reported",
+  "timing": "search seconds per start, one planner process at a time on a quiet host",
+  "replay_tolerance": {
+   "block_xy_px": 1.0,
+   "block_angle_rad": 0.01,
+   "agent_xy_px": 1.0
+  },
+  "replay_note": "the planner rounds velocities differently from pymunk (1 float32 ulp of agent velocity in the smoke), so all-field bitwise equality with the planner is not required; the transition system is the fresh pymunk space"
+ }
+}
