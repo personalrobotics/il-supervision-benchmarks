@@ -32,11 +32,11 @@
   ],
   "pose_note": "gym-pusht's fixed goal (block x, y, angle)",
   "box": {
-   "xy_px": 15.0,
-   "angle_rad": 0.2
+   "xy_px": 20.0,
+   "angle_rad": 0.349
   },
-  "success": "block pose inside the box: |dx| <= 15 px, |dy| <= 15 px, |dangle| <= 0.2 rad",
-  "worst_case_coverage": 0.412,
+  "success": "block pose inside the box: |dx| <= 20 px, |dy| <= 20 px, |dangle| <= 0.349 rad",
+  "worst_case_coverage": 0.27,
   "coverage_note": "gym-pusht coverage at the worst pose of a 9^3 grid over the box; its 0.95 success needs a +-1.2 px, +-0.01 rad box, which IGHA* solved 0 of 20 times",
   "ladder": {
    "rule": "written before any rung ran: the tightest rung solved on >= 18 of 20 development starts within 100000 expansions; if none, no goal is chosen",
@@ -59,7 +59,7 @@
     ]
    ],
    "first_run": "IGHAStar 34241b13 with kShapeFriction patched to 0: 6, 15, 18, 19 of 20 solved; picks 15 px / 0.2 rad",
-   "this_pin": "the same rule is rerun at the pinned commit; check.py ladder records it"
+   "this_pin": "rerun at 78c81b2 from 6e288d8 (docs/studies/evidence/igha-pusht/ladder.json): 2, 12, 17, 18 of 20 solved, so the rule picks 20 px / 0.349 rad, IGHA*'s default box; the 15 px box missed by one start"
   }
  },
  "check": {

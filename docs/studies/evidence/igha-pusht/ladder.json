@@ -1,0 +1,60 @@
+{
+ "chosen": [
+  20,
+  0.349
+ ],
+ "chosen_is_spec_box": false,
+ "required_solved": 18,
+ "rule": "written before any rung ran: the tightest rung solved on >= 18 of 20 development starts within 100000 expansions; if none, no goal is chosen",
+ "rungs": [
+  {
+   "box": [
+    5,
+    0.05
+   ],
+   "code": "6e288d8f20db4e32886d9b3cd7a1d1435b4a9dee",
+   "dirty": false,
+   "planner_end_coverage_median": 0.9313928312468972,
+   "plans_sha256": "d842eb7cb595f922a6db8a4b2165328314aeda2defb0aa1ebf1c036c669e5bc7",
+   "solved": 2
+  },
+  {
+   "box": [
+    10,
+    0.1
+   ],
+   "code": "6e288d8f20db4e32886d9b3cd7a1d1435b4a9dee",
+   "dirty": false,
+   "planner_end_coverage_median": 0.7664317584193591,
+   "plans_sha256": "8c0bef7284fb185515e76f7e98cf9002c41204a9365fd465c17c6276625791bc",
+   "solved": 12
+  },
+  {
+   "box": [
+    15,
+    0.2
+   ],
+   "code": "6e288d8f20db4e32886d9b3cd7a1d1435b4a9dee",
+   "dirty": false,
+   "planner_end_coverage_median": 0.6674572350791101,
+   "plans_sha256": "129553bcc345b1eff6f5b8038eec99963472a6d6511702de7e96285e3886f2f9",
+   "solved": 17
+  },
+  {
+   "box": [
+    20,
+    0.349
+   ],
+   "code": "6e288d8f20db4e32886d9b3cd7a1d1435b4a9dee",
+   "dirty": false,
+   "planner_end_coverage_median": 0.49494231335687955,
+   "plans_sha256": "efbe048c3efb2d646bd708cde70c2f86e813284e2cd367849f2723866b7564a2",
+   "solved": 18
+  }
+ ],
+ "schema": "ilsb.igha_pusht.ladder 1",
+ "spec_box": [
+  15.0,
+  0.2
+ ]
+}
