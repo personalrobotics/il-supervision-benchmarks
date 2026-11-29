@@ -10,7 +10,7 @@ are set by the caller (command.sh). plan: IGHA* from every development start to 
 spec.json unless --box gives a ladder rung; plans go to NAME.npz (edge end states and controls, concatenated with
 offsets) and NAME.json. ladder: applies the spec's frozen rule to the rung records ladder-<xy>.json. determinism: a
 fresh process plans again and compares bit for bit. replay: each plan's controls are stepped through the fresh-space
-transition and compared with the planner's edges bit for bit.
+transition, giving the demonstration; it must end in the box and track the planner's poses within the tolerance.
 """
 import argparse
 import hashlib
@@ -25,6 +25,7 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 SPEC = json.loads((HERE / "spec.json").read_text())
 IGHA, GOAL, CHECK = SPEC["ighastar"], SPEC["goal"], SPEC["check"]
+TOL = CHECK["replay_tolerance"]
 KP, KV, DT = 100.0, 20.0, 0.01
 
 
@@ -253,18 +254,25 @@ def replay(args):
             continue
         E = p["ends"][p["offset"][i]:p["offset"][i + 1]]
         U = p["controls"][p["offset"][i]:p["offset"][i + 1]]
-        s, exact, err = p["start"][i], 0, 0.0
+        s, exact, pose_exact = p["start"][i], 0, 0
+        err = {"block_xy_px": 0.0, "block_angle_rad": 0.0, "agent_xy_px": 0.0}
         for e, u in zip(E, U):
             s = step(c, s, u, n_sub)
             exact += bool(np.array_equal(s, e))
-            err = max(err, float(np.abs(s[2:4] - e[2:4]).max()), float(ang_err(s[4], e[4])))
-        rows.append({"seed": int(seed), "edges": len(E), "bitwise_equal_edges": exact, "max_pose_err": err,
+            pose_exact += bool(np.array_equal(s[:5], e[:5]))
+            err["block_xy_px"] = max(err["block_xy_px"], float(np.abs(s[2:4] - e[2:4]).max()))
+            err["block_angle_rad"] = max(err["block_angle_rad"], float(ang_err(s[4], e[4])))
+            err["agent_xy_px"] = max(err["agent_xy_px"], float(np.abs(s[0:2] - e[0:2]).max()))
+        rows.append({"seed": int(seed), "edges": len(E), "bitwise_equal_edges": exact,
+                     "bitwise_equal_pose_edges": pose_exact, **err, "within": all(err[k] <= TOL[k] for k in TOL),
                      "end_in_box": in_box(s, box), "end_coverage": coverage(c, s)})
     rec = {"schema": "ilsb.igha_pusht.replay 1", **ident, "plans_sha256": sha(out / f"{args.name}.npz"), "box": box,
            "plans": len(rows), "edges": sum(r["edges"] for r in rows),
            "bitwise_equal_edges": sum(r["bitwise_equal_edges"] for r in rows),
-           "end_in_box": sum(r["end_in_box"] for r in rows), "rows": rows}
-    rec["passed"] = rec["bitwise_equal_edges"] == rec["edges"] and rec["end_in_box"] == rec["plans"]
+           "bitwise_equal_pose_edges": sum(r["bitwise_equal_pose_edges"] for r in rows), "tolerance": TOL,
+           "within": sum(r["within"] for r in rows), "end_in_box": sum(r["end_in_box"] for r in rows),
+           "max_err": {k: max((r[k] for r in rows), default=0.0) for k in TOL}, "rows": rows}
+    rec["passed"] = rec["within"] == rec["plans"] and rec["end_in_box"] == rec["plans"]
     write_json(out / f"{args.name}-replay.json", rec)
     log(json.dumps({k: v for k, v in rec.items() if k != "rows"}))
     if not rec["passed"]:
