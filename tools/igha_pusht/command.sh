@@ -5,7 +5,7 @@ PY=$M/envs/ighastar-34241b13/bin/python
 ROOT=$M/src/IGHAStar-78c81b2
 export PATH=$M/envs/ighastar-34241b13/bin:/usr/local/bin:/usr/bin:/bin IGHASTAR_SRC_DIR=$ROOT/ighastar/src
 export PUSHT_CHIPMUNK_DIR=$M/src/pymunk-sdist/pymunk-6.11.1/Chipmunk2D TORCH_EXTENSIONS_DIR=$M/torch_ext-IGHAStar-78c81b2
-export CPATH=$($PY -c "import cmeel; print(cmeel.prefix)")/include OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+export CPATH=$($PY -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")/cmeel.prefix/include OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 mkdir -p $RUN
 echo "start $(date -u +%FT%TZ) host $(hostname) load $(cut -d' ' -f1-3 /proc/loadavg) commit $(git rev-parse HEAD) dirty=$(git status --porcelain | wc -l) ighastar $(git -C $ROOT rev-parse HEAD)"
 $PY -c "import torch, importlib.metadata as m; print('torch', torch.__version__, 'gym-pusht', m.version('gym-pusht'), 'pymunk', m.version('pymunk'))"
